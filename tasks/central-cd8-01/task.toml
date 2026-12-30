@@ -1,3 +1,9 @@
+# OneK1K data by Yazar et al. (2022) https://doi.org/10.1126/science.abf3041
+# Source https://cellxgene.cziscience.com/collections/dde06e0f-ab3b-46be-96a2-a8082383c4a1
+# CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+# Changes include pooling, standardization, feature masking and new scoring labels.
+# No re-identification. https://cellxgene.cziscience.com/tos
+
 artifacts = [{ source = "/opt/shop/receipt.json", service = "lab" }]
 
 [task]
