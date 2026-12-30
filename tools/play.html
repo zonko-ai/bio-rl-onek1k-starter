@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Replication Game · OneK1K</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:#0d1c36;font:16px/1.55 system-ui,sans-serif}
+main,header,footer{width:min(1000px,92%);margin:auto}header{padding:24px 0;border-bottom:1px solid #d3dcea;display:flex;align-items:center;justify-content:space-between;font-weight:600}
+a{color:#1649bc;text-underline-offset:3px}header a{font-size:14px}strong{font-weight:640}.label{color:#204dae;font-weight:620;font-size:14px}h1,h2,p{margin:0}h1{font-size:clamp(31px,5vw,50px);letter-spacing:-.045em;line-height:1.08;margin:25px 0 16px}h2{font-size:21px;font-weight:640;letter-spacing:-.025em}
+p{max-width:72ch;margin:9px 0;color:#43516a}button,select,input{font:inherit;color:inherit;cursor:pointer}button,select{padding:9px 14px;border:1px solid #bdcadf;border-radius:7px;background:white;font-weight:550;font-size:14px;min-height:40px}
+button:disabled,input:disabled{cursor:default;opacity:.5}button:not(:disabled):hover{border-color:#2463ed;color:#1649bc}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #689eff;outline-offset:2px}
+button.go{background:#0b1e39;color:white;border-color:#0b1e39}button.go:hover:not(:disabled){color:white;background:#1b469e}
+.flex,.buttons{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.flex{justify-content:space-between}.toolbar{margin:24px 0 15px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}section{background:white;border:1px solid #d3dcea;border-radius:11px;padding:22px;min-width:0}
+.meter{height:7px;border-radius:5px;margin:15px 0;background:#e8eef6;overflow:hidden}#fill{background:#2463ed;height:100%}#funds{font-weight:650;color:#174cbd;font-variant-numeric:tabular-nums}
+.inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px;margin:20px 0}.shelf{padding:10px;background:#f4f7fc;border-radius:6px}
+.shelf strong{display:block;font-size:15px}.shelf small{font-size:13px;color:#58677f}.lots{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.lots button{padding:5px;font-size:13px;font-weight:550;min-width:42px;min-height:35px;border-radius:4px}
+.lots button[aria-pressed=true]{border-color:#285fea;background:#e0ebff;color:#134abe}
+.lots button.bought{opacity:1;background:#163e93;color:white;border-color:transparent}
+#cart{font-size:14px;min-height:24px}#analysis{border-left:3px solid #2862d7;padding-left:12px;font-size:14px}
+label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px;font-weight:560}
+input[type=range]{width:100%;margin:4px 0 15px;accent-color:#2463ed}
+.run{margin-top:16px}table{border-collapse:collapse;font-size:14px;width:100%;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:6px 5px;border-bottom:1px solid #e6ebf2}th{position:sticky;top:0;background:#edf2fa;font-weight:580}
+.scroll{max-height:300px;overflow:auto;margin:10px 0 16px}td:last-child,th:last-child{text-align:right}
+#result{margin-top:15px;padding:16px;background:#eaf2ff;border-radius:7px}#result b{font-weight:600;font-size:28px;letter-spacing:-.03em}
+#result p,footer,details{font-size:14px}details{margin:22px 0}summary{cursor:pointer;font-weight:600}footer{padding:18px 0 28px;border-top:1px solid #d3dcea;color:#43516a}
+@media(max-width:780px){.columns{grid-template-columns:1fr}section{padding:16px}.toolbar select{max-width:100%}header{font-size:14px}h2{font-size:19px}.shelf{padding:8px}.shelf strong{font-size:14px}}
+</style></head>
+<body>
+<header><span>Bio-RL &nbsp; / &nbsp; OneK1K</span><a href="https://bio-rl-replication.daringyew4096.chatgpt.site">Read the study</a></header>
+<main>
+<h1>The Replication Game</h1>
+<p>Buy evidence with a fixed budget. Which differences between age groups will hold up on unseen people? Choose your bundles, adjust the suggested claims and submit once.</p>
+<div class="flex toolbar"><label>Case<select id="case"><option value="tight-budget">A · Tight budget</option><option value="period-check">D · Period check</option><option value="price-shock">E · Price shock</option></select></label>
+<button id="reset">New attempt</button></div>
+<div class="columns">
+<section><div class="flex"><h2>1. Buy evidence</h2><span id="funds"></span></div><div class="meter"><div id="fill"></div></div>
+<p>Each bundle pools at least six people. Prices depend on both age and collection period. Select bundles or preview a strategy.</p>
+<div class="buttons"><button id="balanced">Balanced</button><button id="cheap">Price first</button><button id="clear">Clear selection</button></div>
+<div class="inventory" id="inventory"></div>
+<div class="flex"><span id="cart" role="status"></span><button id="buy" class="go">Buy selected</button></div>
+<p id="analysis"></p>
+</section>
+<section><h2>2. Make a report</h2>
+<p id="guide">Buy data from both age groups to generate suggestions. You can also submit an empty report for zero.</p>
+<label>Number of claims <output id="number"></output><input id="count" type="range" min="0" max="200" value="10"></label>
+<label>Confidence per claim <output id="prob"></output><input id="confidence" type="range" min="5" max="99" value="40"></label>
+<div class="scroll" id="report"></div>
+<div class="buttons"><button id="submit" class="go">Submit report</button><button id="download">Save JSON</button></div>
+<div id="result" tabindex="-1" aria-live="polite" hidden></div>
+</section></div>
+<details><summary>How do suggestions and scoring work?</summary>
+<p>Each bundle contains 200 masked features. The preview ranks the absolute mean difference between older and younger groups. When possible, it compares ages within each period and averages those differences equally. Without overlap it uses a pooled comparison, which can be misleading.</p>
+<p>In separate held-out groups, a feature must have the same nonzero direction in both periods. The 20 qualifying features with the largest minimum absolute difference are targets. Ties go to lower indices. A report must get the direction right too.</p>
+<p>At confidence p a correct claim adds 0.95² − (1 − p)². A miss adds 0.05² − p². Omitted features add nothing. Divide by 20 × (0.95² − 0.01²) and clip to [−1, 1]. You may submit once per attempt. Restart to try another strategy.</p></details>
+</main>
+<footer>Public teaching edition · Local scoring · No account or API calls<br>Derived from <a href="https://doi.org/10.1126/science.abf3041">Yazar et al., OneK1K (2022)</a> via CZ CELLxGENE Discover, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pooled, standardized and remasked for this demo. No clinical interpretation. Public answers are inspectable.</footer>
+<script>
+const games=/*PAYLOAD*/null;
+const $=id=>document.getElementById(id),avg=xs=>xs.reduce((x,y)=>x+y,0)/xs.length;
+let lots,budget,chosen,paid,done,claims;
+const selectedCost=()=>[...chosen].reduce((s,id)=>s+lots[id].price,0);
+const groupKey=id=>lots[id].age+'-'+lots[id].period;
+function reset(){
+ const store=games[$('case').value].store;
+ lots=store.lots;budget=store.budget;paid=[];chosen=new Set();done=false;
+ $('count').value=10;$('confidence').value=40;$('result').hidden=true;
+ $('inventory').innerHTML=['old-early','young-early','old-late','young-late'].map(key=>{
+  const ids=Object.keys(lots).filter(k=>groupKey(k)===key),r=lots[ids[0]];
+  return '<div class="shelf"><strong>'+(r.age==='old'?'Older':'Younger')+' · '+r.period+'</strong><small>'+r.price+' credits each</small><div class="lots">'+ids.map(k=>'<button id="'+k+'" data-id="'+k+'">'+k+'</button>').join('')+'</div></div>';
+ }).join('');
+ draw();
+}
+function preview(cheap){
+ chosen.clear();
+ let left=budget;
+ const counts={};for(const id of paid)counts[groupKey(id)]=(counts[groupKey(id)]||0)+1;
+ while(true){
+  const options=Object.keys(lots).filter(id=>!paid.includes(id)&&!chosen.has(id)&&lots[id].price<=left);
+  if(!options.length)break;
+  const id=options.sort((a,b)=>{
+   const price=lots[a].price-lots[b].price, balance=(counts[groupKey(a)]||0)-(counts[groupKey(b)]||0);
+   return (cheap?price||balance:balance||price)||a.localeCompare(b);
+  })[0];
+  chosen.add(id);left-=lots[id].price;counts[groupKey(id)]=(counts[groupKey(id)]||0)+1;
+ }
+ draw();
+}
+function draw(){
+ const cost=selectedCost();
+ $('funds').textContent=budget+' credits left';
+ $('fill').style.width=budget/games[$('case').value].store.budget*100+'%';
+ for(const id of Object.keys(lots)){
+  const el=$(id);el.disabled=done||paid.includes(id)||(!chosen.has(id)&&lots[id].price>budget-cost);
+  el.setAttribute('aria-pressed',chosen.has(id));el.classList.toggle('bought',paid.includes(id));
+  el.textContent=paid.includes(id)?'✓ '+id:id;
+ }
+ $('cart').textContent=paid.length+' bought · '+chosen.size+' selected · '+cost+' credits';
+ $('buy').disabled=done||!chosen.size;
+ for(const key of ['balanced','cheap','clear','count','confidence','submit'])$(key).disabled=done;
+ $('submit').disabled=done||chosen.size>0;
+ $('analysis').textContent=chosen.size?'Buy the selection to include it. Purchases cannot be undone.':'Choose a bundle in the catalogue. A checkmark means you already own it.';
+ if(done)return;
+ const rows=paid.map(i=>lots[i]),count=Number($('count').value),p=Number($('confidence').value)/100;
+ $('number').value=count;$('prob').value=Math.round(100*p)+'%';
+ const overlap=['early','late'].filter(t=>new Set(rows.filter(r=>r.period===t).map(r=>r.age)).size===2);
+ const ready=new Set(rows.map(r=>r.age)).size===2;
+ $('guide').textContent=!ready?'Buy from both age groups for suggestions. An empty submission earns zero.':overlap.length?'Comparing age groups within '+overlap.join(' and ')+' periods. Choose how many of the largest differences to report.':'No period covers both ages. These differences may reflect collection timing.';
+ function diff(i,period){
+  const sample=rows.filter(r=>!period||period===r.period),value=age=>avg(sample.filter(r=>r.age===age).map(r=>r.values[i]));
+  return value('old')-value('young');
+ }
+ const ranked=ready?Array.from({length:200},(_,i)=>[i,avg((overlap.length?overlap:[null]).map(t=>diff(i,t)))]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])||a[0]-b[0]).slice(0,count):[];
+ claims=ranked.map(([feature,d])=>({feature,direction:d>0?'up':'down',confidence:p}));
+ $('report').innerHTML=ranked.length?'<table><thead><tr><th>Feature</th><th>Direction</th><th>Difference</th></tr></thead><tbody>'+ranked.map(([i,d])=>'<tr><td>'+i+'</td><td>'+(d>0?'up':'down')+'</td><td>'+d.toFixed(3)+'</td></tr>').join('')+'</tbody></table>':'Empty report';
+ $('submit').textContent='Submit '+claims.length+' claims';
+}
+$('case').onchange=reset;$('reset').onclick=reset;
+$('balanced').onclick=()=>preview(false);$('cheap').onclick=()=>preview(true);
+$('clear').onclick=()=>{chosen.clear();draw()};
+$('inventory').onclick=e=>{
+ const id=e.target.dataset.id;if(!id||done)return;
+ if(chosen.has(id))chosen.delete(id);else chosen.add(id);draw();
+};
+$('buy').onclick=()=>{if(done||selectedCost()>budget)return;budget-=selectedCost();paid.push(...chosen);chosen.clear();draw()};
+$('count').oninput=$('confidence').oninput=draw;
+$('submit').onclick=()=>{
+ if(done||chosen.size)return;
+ const labels=games[$('case').value].targets;
+ let held=0,points=0;
+ for(const {feature,direction,confidence:p} of claims){
+  if(labels[feature]===(direction==='up'?1:-1)){held++;points+=.95**2-(1-p)**2}
+  else points+=.05**2-p**2;
+ }
+ const score=Math.max(-1,Math.min(1,points/(20*(.95**2-.01**2))));
+ done=true;draw();$('result').hidden=false;
+ $('result').innerHTML='<b>Reward '+(score>0?'+':'')+score.toFixed(4)+'</b><p>'+held+' of '+claims.length+' claims held up. '+(claims.length-held)+' failed. Try a new attempt to compare purchases or confidence.</p>';
+ $('result').focus();
+};
+$('download').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(claims,null,2)],{type:'application/json'}));
+ a.download='report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+reset();
+</script></body></html>
