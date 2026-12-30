@@ -3,15 +3,26 @@
 import argparse
 import json
 from pathlib import Path
+from random import Random
 
 from src.market import Market, grade, load
 from src.policy import order, suggest
 
 DATA = Path(__file__).resolve().parent / "data"
-CASES = ("tight-budget", "period-check", "price-shock")
+CATALOG = {row["id"]: row for row in load(DATA.parent / "catalog.json")}
+CASES = tuple(CATALOG)
 
 
-def episode(case, mode="balanced", interact=False):
+SEEDS = range(1000, 1032)
+
+
+def tie_order(catalogue, seed):
+    keys = sorted(catalogue)
+    Random(seed).shuffle(keys)
+    return keys
+
+
+def episode(case, mode="balanced", interact=False, pair=None, confidence=0.4):
     root = DATA / case
     lab = Market(load(root / "store.json"))
     rows = {}
@@ -57,8 +68,14 @@ def episode(case, mode="balanced", interact=False):
     elif mode == "empty":
         lab.submit([])
     else:
-        rows = lab.buy(order(lab.catalogue(), lab.remaining, cheapest=mode == "cheap"))
-        lab.submit(suggest(rows))
+        catalogue = lab.catalogue()
+        if pair is not None and pair not in range(1, len(SEEDS) + 1):
+            raise ValueError("Use a pair number from 1 through 32")
+        keys = None if pair is None else tie_order(catalogue, SEEDS[pair - 1])
+        rows = lab.buy(
+            order(catalogue, lab.remaining, cheapest=mode == "cheap", tie_order=keys)
+        )
+        lab.submit(suggest(rows, confidence=confidence))
     return lab.status() | grade(lab.report, load(root / "labels.json"))
 
 
@@ -68,7 +85,23 @@ if __name__ == "__main__":
     p.add_argument(
         "--play", action="store_true", help="choose your purchases and submit a report"
     )
+    p.add_argument(
+        "--pair",
+        type=int,
+        choices=range(1, len(SEEDS) + 1),
+        metavar="1-32",
+        help="replay a paired tie order",
+    )
+    p.add_argument(
+        "--confidence",
+        type=int,
+        choices=range(5, 100),
+        metavar="5-99",
+        help="fixed-rule confidence in percent (default 40)",
+    )
     args = p.parse_args()
+    if args.play and (args.pair is not None or args.confidence is not None):
+        p.error("--pair and --confidence apply to fixed rules only")
     if args.play:
         result = episode(args.case or CASES[0], interact=True)
         if result is not None:
@@ -76,7 +109,12 @@ if __name__ == "__main__":
     else:
         for case in CASES if args.case is None else (args.case,):
             for policy in ("balanced", "cheap", "empty"):
-                out = episode(case, policy)
+                out = episode(
+                    case,
+                    policy,
+                    pair=args.pair,
+                    confidence=(args.confidence or 40) / 100,
+                )
                 print(
-                    f"{case:15} {policy:9} {out['held']:2}/{out['claims']:<2} held   reward {out['reward']:+.4f}"
+                    f"{case:20} {policy:9} {out['held']:2}/{out['claims']:<2} held   reward {out['reward']:+.4f}"
                 )

@@ -2,7 +2,7 @@ artifacts = [{ source = "/opt/shop/receipt.json", service = "lab" }]
 
 [task]
 name = "onek1k-starter/CASE"
-version = "1.0.0"
+version = "1.1.0"
 description = "Choose pooled observations under a budget and report directional claims on masked features."
 keywords = ["statistics", "replication", "calibration"]
 

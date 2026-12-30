@@ -1,9 +1,9 @@
-# Price shock
+# E · Price shock
 
 Your budget is 101 credits. Decide which catalogue bundles to buy, then
 submit a single report about which masked features differ between two age groups.
-This public exercise uses pooled OneK1K summaries. Your goal is to maximize
-reward on a separate group. The estimates have no clinical interpretation.
+This public exercise uses pooled OneK1K summaries for effector memory CD8 T cells.
+Your goal is to maximize reward on a separate group. The estimates have no clinical interpretation.
 
 ## Actions
 

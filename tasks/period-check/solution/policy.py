@@ -1,7 +1,6 @@
 """Illustrative deterministic policy. Operates solely on public metadata and purchases."""
 
 from collections import Counter
-from statistics import mean
 
 
 def order(catalogue, budget, cheapest=False, tie_order=None):
@@ -33,20 +32,24 @@ def suggest(rows, count=10, confidence=0.4):
     if {r["age"] for r in rows.values()} != {"young", "old"}:
         return []
 
-    def difference(i, period):
-        group = [r for r in rows.values() if period is None or r["period"] == period]
+    def averages(age, period):
+        data = [
+            r["values"]
+            for r in rows.values()
+            if r["age"] == age and (period is None or r["period"] == period)
+        ]
+        return [sum(column) / len(data) for column in zip(*data)]
 
-        def avg(age):
-            return mean(r["values"][i] for r in group if r["age"] == age)
-
-        return avg("old") - avg("young")
-
-    signal = [mean(difference(i, p) for p in periods or [None]) for i in range(200)]
+    signal = [0.0] * 200
+    for p in periods or [None]:
+        old, young = averages("old", p), averages("young", p)
+        signal = [s + (x - y) for s, x, y in zip(signal, old, young)]
+    # Ignore floating-point noise when breaking ties between rounded measurements.
     return [
         dict(
             feature=i,
             direction="up" if signal[i] > 0 else "down",
             confidence=confidence,
         )
-        for i in sorted(range(200), key=lambda i: -abs(signal[i]))[:count]
+        for i in sorted(range(200), key=lambda i: -round(abs(signal[i]), 10))[:count]
     ]

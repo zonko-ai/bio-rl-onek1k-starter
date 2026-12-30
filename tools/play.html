@@ -9,7 +9,7 @@ a{color:#1649bc;text-underline-offset:3px}header a{font-size:14px}strong{font-we
 p{max-width:72ch;margin:9px 0;color:#43516a}button,select,input{font:inherit;color:inherit;cursor:pointer}button,select{padding:9px 14px;border:1px solid #bdcadf;border-radius:7px;background:white;font-weight:550;font-size:14px;min-height:40px}
 button:disabled,input:disabled{cursor:default;opacity:.5}button:not(:disabled):hover{border-color:#2463ed;color:#1649bc}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #689eff;outline-offset:2px}
 button.go{background:#0b1e39;color:white;border-color:#0b1e39}button.go:hover:not(:disabled){color:white;background:#1b469e}
-.flex,.buttons{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.flex{justify-content:space-between}.toolbar{margin:24px 0 15px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}section{background:white;border:1px solid #d3dcea;border-radius:11px;padding:22px;min-width:0}
+.flex,.buttons{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.flex{justify-content:space-between}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}section{background:white;border:1px solid #d3dcea;border-radius:11px;padding:22px;min-width:0}
 .meter{height:7px;border-radius:5px;margin:15px 0;background:#e8eef6;overflow:hidden}#fill{background:#2463ed;height:100%}#funds{font-weight:650;color:#174cbd;font-variant-numeric:tabular-nums}
 .inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px;margin:20px 0}.shelf{padding:10px;background:#f4f7fc;border-radius:6px}
 .shelf strong{display:block;font-size:15px}.shelf small{font-size:13px;color:#58677f}.lots{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
@@ -23,15 +23,47 @@ input[type=range]{width:100%;margin:4px 0 15px;accent-color:#2463ed}
 .scroll{max-height:300px;overflow:auto;margin:10px 0 16px}td:last-child,th:last-child{text-align:right}
 #result{margin-top:15px;padding:16px;background:#eaf2ff;border-radius:7px}#result b{font-weight:600;font-size:28px;letter-spacing:-.03em}
 #result p,footer,details{font-size:14px}details{margin:22px 0}summary{cursor:pointer;font-weight:600}footer{padding:18px 0 28px;border-top:1px solid #d3dcea;color:#43516a}
-@media(max-width:780px){.columns{grid-template-columns:1fr}section{padding:16px}.toolbar select{max-width:100%}header{font-size:14px}h2{font-size:19px}.shelf{padding:8px}.shelf strong{font-size:14px}}
+@media(max-width:780px){.columns{grid-template-columns:1fr}section{padding:16px}header{font-size:14px}h2{font-size:19px}.shelf{padding:8px}.shelf strong{font-size:14px}}
+
+.navigator{margin:22px 0 16px;padding:15px 18px} .navigator label{display:grid;gap:4px;grid-template-columns:minmax(0,1fr);color:#43516a;font-size:13px}
+.navigator select{width:100%;min-width:0;color:#0d1c36;padding:8px}
+nav{display:grid;grid-template-columns:1fr 1.28fr .92fr auto;gap:13px;align-items:end}
+#context{font-size:14px;color:#43516a}#position{font-variant-numeric:tabular-nums;font-size:13px}
+.navigator .flex{margin-top:10px;gap:4px}
+.navigator details{margin:10px 0 0;border-top:1px solid #e2e8f2;padding-top:10px}
+.navigator summary{font-size:14px;color:#1649bc}
+#compare{width:100%;display:block;max-height:190px}#numbers{font-variant-numeric:tabular-nums}
+#evidence p{font-size:14px;max-width:95ch}#evidence svg{background:#f7f9fc;border-radius:6px;margin:12px 0}
+.blue{color:#174cbd}.rust{color:#9c3c0b}#pairReadout{font-variant-numeric:tabular-nums}
+@media(max-width:780px){nav{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.navigator{padding:14px}.navigator label{grid-column:1/-1}nav label:nth-child(3){grid-column:1}nav button{padding:8px}#position{order:-1}}
 </style></head>
 <body>
-<header><span>Bio-RL &nbsp; / &nbsp; OneK1K</span><a href="https://bio-rl-replication.daringyew4096.chatgpt.site">Read the study</a></header>
+<header><span>Bio-RL &nbsp; / &nbsp; OneK1K</span><a href="https://github.com/zonko-ai/bio-rl-onek1k-starter">Get all 32 tasks ↗</a></header>
 <main>
 <h1>The Replication Game</h1>
 <p>Buy evidence with a fixed budget. Which differences between age groups will hold up on unseen people? Choose your bundles, adjust the suggested claims and submit once.</p>
-<div class="flex toolbar"><label>Case<select id="case"><option value="tight-budget">A · Tight budget</option><option value="period-check">D · Period check</option><option value="price-shock">E · Price shock</option></select></label>
-<button id="reset">New attempt</button></div>
+<section class="navigator" aria-label="Choose a case">
+<nav>
+<label>Explore<select id="filter">
+<option value="all">All environments</option>
+<option value="gap">Largest strategy gap</option>
+<option value="sd">Widest reward spread</option>
+<option value="close">Close calls · gap under 0.04</option>
+<option value="late">Reversed prices</option>
+<option value="risk">Cost of overconfidence</option>
+</select></label>
+<label>Environment<select id="case"></select></label>
+<label>Tie order<select id="seed"><option value="">Default</option></select></label>
+<button id="reset">New attempt</button>
+</nav>
+<div class="flex"><span id="context"></span><span class="label" id="position"></span></div>
+<details id="evidence"><summary>Compare 32 paired purchases</summary>
+<p id="numbers"></p>
+<svg id="compare" viewBox="0 0 660 136" role="img" aria-label="Reward for each of 32 tie orders. Blue marks show balanced purchases and orange marks show price first."></svg>
+<p id="pairReadout" aria-live="polite"></p>
+<p>Choose a tie order above to replay that pair. Try <strong class="blue">Balanced</strong>, submit, then select <strong>New attempt</strong> and try <strong class="rust">Price first</strong>. Each dot uses 10 claims at 40% confidence. Gray lines join matching orders. These are two fixed rules, with the same data and targets throughout.</p>
+<p>Changing environment, filter or tie order starts a fresh attempt. The default order uses bundle IDs and is outside the 32 pairs.</p>
+</details></section>
 <div class="columns">
 <section><div class="flex"><h2>1. Buy evidence</h2><span id="funds"></span></div><div class="meter"><div id="fill"></div></div>
 <p>Each bundle pools at least six people. Prices depend on both age and collection period. Select bundles or preview a strategy.</p>
@@ -53,14 +85,67 @@ input[type=range]{width:100%;margin:4px 0 15px;accent-color:#2463ed}
 <p>In separate held-out groups, a feature must have the same nonzero direction in both periods. The 20 qualifying features with the largest minimum absolute difference are targets. Ties go to lower indices. A report must get the direction right too.</p>
 <p>At confidence p a correct claim adds 0.95² − (1 − p)². A miss adds 0.05² − p². Omitted features add nothing. Divide by 20 × (0.95² − 0.01²) and clip to [−1, 1]. You may submit once per attempt. Restart to try another strategy.</p></details>
 </main>
-<footer>Public teaching edition · Local scoring · No account or API calls<br>Derived from <a href="https://doi.org/10.1126/science.abf3041">Yazar et al., OneK1K (2022)</a> via CZ CELLxGENE Discover, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pooled, standardized and remasked for this demo. No clinical interpretation. Public answers are inspectable.</footer>
+<footer>Public teaching edition · Local scoring · <a href="https://bio-rl-replication.daringyew4096.chatgpt.site">Read the study</a> · <a href="https://github.com/zonko-ai/bio-rl-onek1k-starter/blob/main/NOTICE.md">Attribution and use</a><br>Derived from <a href="https://doi.org/10.1126/science.abf3041">Yazar et al., OneK1K (2022)</a> via CZ CELLxGENE Discover, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pooled, standardized and remasked for this demo. No clinical interpretation. Public answers are inspectable.</footer>
 <script>
-const games=/*PAYLOAD*/null;
+const games=/*PAYLOAD*/null,orders=/*ORDERS*/null;
 const $=id=>document.getElementById(id),avg=xs=>xs.reduce((x,y)=>x+y,0)/xs.length;
 let lots,budget,chosen,paid,done,claims;
 const selectedCost=()=>[...chosen].reduce((s,id)=>s+lots[id].price,0);
 const groupKey=id=>lots[id].age+'-'+lots[id].period;
+const signed=v=>(+v>0?'+':'')+(+v).toFixed(3);
+const seeds=Object.keys(Object.values(orders)[0]);
+seeds.forEach((seed,i)=>$('seed').add(new Option('Pair '+(i+1),seed)));
+function populate(link){
+ const filter=$('filter').value,select=$('case');
+ let ids=Object.keys(games);
+ const metric=k=>{
+  const r=games[k].scores;
+  if(filter==='risk')return r.balanced_mean-r.balanced_at_80_mean;
+  if(filter==='sd')return +r.balanced_sd;
+  if(filter==='close')return -Math.abs(+r.gap);
+  return +r.gap;
+ };
+ if(filter==='late')ids=ids.filter(k=>games[k].meta.older_discount_period==='late');
+ if(filter==='close')ids=ids.filter(k=>Math.abs(+games[k].scores.gap)<.04);
+ if(filter!=='all')ids.sort((a,b)=>metric(b)-metric(a));
+ select.replaceChildren();
+ for(const id of ids)select.add(new Option(games[id].meta.title+' · '+games[id].store.budget+' cr',id));
+ $('seed').value='';
+ if(link){
+  const key=link.get('case'),pair=Number(link.get('pair'));
+  if(ids.includes(key))select.value=key;
+  if(Number.isInteger(pair)&&pair>=1&&pair<=seeds.length){
+   $('seed').value=seeds[pair-1];$('evidence').open=true;
+  }
+ }
+ reset();
+}
+function evidence(){
+ const {meta:m,scores:r,pairs}=games[$('case').value];
+ const num=$('case').selectedIndex+1, sel=seeds.indexOf($('seed').value);
+ if(location.protocol==='https:'||location.protocol==='http:'){
+  const hash='#case='+m.id+(sel<0?'':'&pair='+(sel+1));
+  if(location.hash!==hash)history.replaceState(null,'',hash);
+ }
+ $('context').textContent=m.population+' · '+m.bundles+' bundles · '+m.prices.join(' or ')+' credits each';
+ $('position').textContent=num+' of '+$('case').options.length+' environments';
+ $('numbers').innerHTML='<strong class="blue">Balanced '+signed(r.balanced_mean)+'</strong> vs <strong class="rust">Price first '+signed(r.price_first_mean)+'</strong> · Mean gap '+signed(r.gap)+' · Balanced standard deviation '+(+r.balanced_sd).toFixed(3)+'. Balanced won '+r.wins+', tied '+r.ties+' and lost '+r.losses+'.';
+ const y=v=>90-240*v;
+ let svg=[.3,.2,.1,0,-.1].map(v=>'<text x="2" y="'+(y(v)+5)+'" font-size="13" fill="#43516a">'+v.toFixed(1)+'</text><line x1="36" x2="653" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v?'#dde4ee':'#95a3b8')+'"/>').join('');
+ pairs.forEach(([a,b],i)=>{
+  const x=45+i*19.25;
+  svg+='<g><title>Pair '+(i+1)+' · Balanced '+signed(a)+' · Price first '+signed(b)+'</title>';
+  if(i===sel)svg+='<rect x="'+(x-9)+'" y="2" width="18" height="120" rx="4" fill="#dce8ff"/>';
+  svg+='<line x1="'+x+'" x2="'+x+'" y1="'+y(a)+'" y2="'+y(b)+'" stroke="#8a9bb5" stroke-width="2"/>';
+  svg+='<circle cx="'+x+'" cy="'+y(b)+'" r="5" fill="#bd5218"/><circle cx="'+x+'" cy="'+y(a)+'" r="3.5" fill="#174cbd"/>';
+  if(i===0||(i+1)%8===0)svg+='<text x="'+x+'" y="132" text-anchor="middle" font-size="13" fill="#43516a">'+(i+1)+'</text>';
+  svg+='</g>';
+ });
+ $('compare').innerHTML=svg;
+ $('pairReadout').textContent=sel<0?'At 80% confidence the same balanced claims averaged '+signed(r.balanced_at_80_mean)+'.':'Pair '+(sel+1)+' · Balanced '+signed(pairs[sel][0])+' · Price first '+signed(pairs[sel][1])+' · Seed '+seeds[sel];
+}
 function reset(){
+ evidence();
  const store=games[$('case').value].store;
  lots=store.lots;budget=store.budget;paid=[];chosen=new Set();done=false;
  $('count').value=10;$('confidence').value=40;$('result').hidden=true;
@@ -73,13 +158,14 @@ function reset(){
 function preview(cheap){
  chosen.clear();
  let left=budget;
+ const tie=orders[Object.keys(lots).length][$('seed').value]||Object.keys(lots).sort();
  const counts={};for(const id of paid)counts[groupKey(id)]=(counts[groupKey(id)]||0)+1;
  while(true){
   const options=Object.keys(lots).filter(id=>!paid.includes(id)&&!chosen.has(id)&&lots[id].price<=left);
   if(!options.length)break;
   const id=options.sort((a,b)=>{
    const price=lots[a].price-lots[b].price, balance=(counts[groupKey(a)]||0)-(counts[groupKey(b)]||0);
-   return (cheap?price||balance:balance||price)||a.localeCompare(b);
+   return (cheap?price||balance:balance||price)||tie.indexOf(a)-tie.indexOf(b);
   })[0];
   chosen.add(id);left-=lots[id].price;counts[groupKey(id)]=(counts[groupKey(id)]||0)+1;
  }
@@ -98,7 +184,7 @@ function draw(){
  $('buy').disabled=done||!chosen.size;
  for(const key of ['balanced','cheap','clear','count','confidence','submit'])$(key).disabled=done;
  $('submit').disabled=done||chosen.size>0;
- $('analysis').textContent=chosen.size?'Buy the selection to include it. Purchases cannot be undone.':'Choose a bundle in the catalogue. A checkmark means you already own it.';
+ $('analysis').textContent=chosen.size?'Buy the selection to include it. Purchases cannot be undone.':done?'Report submitted. Start a new attempt to change your purchases.':!Object.keys(lots).some(k=>!paid.includes(k)&&lots[k].price<=budget)?'No further bundles fit your budget. Review the claims before submitting.':'Choose a bundle in the catalogue. A checkmark means you already own it.';
  if(done)return;
  const rows=paid.map(i=>lots[i]),count=Number($('count').value),p=Number($('confidence').value)/100;
  $('number').value=count;$('prob').value=Math.round(100*p)+'%';
@@ -109,12 +195,12 @@ function draw(){
   const sample=rows.filter(r=>!period||period===r.period),value=age=>avg(sample.filter(r=>r.age===age).map(r=>r.values[i]));
   return value('old')-value('young');
  }
- const ranked=ready?Array.from({length:200},(_,i)=>[i,avg((overlap.length?overlap:[null]).map(t=>diff(i,t)))]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])||a[0]-b[0]).slice(0,count):[];
+ const ranked=ready?Array.from({length:200},(_,i)=>[i,avg((overlap.length?overlap:[null]).map(t=>diff(i,t)))]).sort((a,b)=>Math.round(Math.abs(b[1])*1e10)-Math.round(Math.abs(a[1])*1e10)||a[0]-b[0]).slice(0,count):[];
  claims=ranked.map(([feature,d])=>({feature,direction:d>0?'up':'down',confidence:p}));
  $('report').innerHTML=ranked.length?'<table><thead><tr><th>Feature</th><th>Direction</th><th>Difference</th></tr></thead><tbody>'+ranked.map(([i,d])=>'<tr><td>'+i+'</td><td>'+(d>0?'up':'down')+'</td><td>'+d.toFixed(3)+'</td></tr>').join('')+'</tbody></table>':'Empty report';
  $('submit').textContent='Submit '+claims.length+' claims';
 }
-$('case').onchange=reset;$('reset').onclick=reset;
+$('filter').onchange=()=>populate();$('seed').onchange=$('case').onchange=reset;$('reset').onclick=reset;
 $('balanced').onclick=()=>preview(false);$('cheap').onclick=()=>preview(true);
 $('clear').onclick=()=>{chosen.clear();draw()};
 $('inventory').onclick=e=>{
@@ -140,5 +226,10 @@ $('download').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(claims,null,2)],{type:'application/json'}));
  a.download='report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
-reset();
+function fromLink(){
+ $('filter').value='all';
+ populate(new URLSearchParams(location.hash.slice(1)));
+}
+window.addEventListener('hashchange',fromLink);
+fromLink();
 </script></body></html>

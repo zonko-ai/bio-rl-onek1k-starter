@@ -1,7 +1,7 @@
 import json
 from unittest import TestCase
 
-from play import CASES, DATA, Market, episode, grade, load, suggest
+from play import CASES, CATALOG, DATA, Market, episode, grade, load, suggest
 
 
 class Game(TestCase):
@@ -94,7 +94,72 @@ class Game(TestCase):
         self.assertEqual(grade(claims(20, 200), labels)["reward"], -1)
 
     def test_replays(self):
-        for case, hits in zip(CASES, [7, 3, 6]):
+        for case, hits in {
+            "tight-budget": 7,
+            "period-check": 3,
+            "price-shock": 6,
+        }.items():
             self.assertEqual(episode(case)["held"], hits)
+        for case in CASES:
+            self.assertGreater(episode(case)["reward"], 0)
             self.assertEqual(episode(case), episode(case))
             self.assertEqual(episode(case, "empty")["reward"], 0)
+
+    def test_public_inventory(self):
+        self.assertEqual(len(CASES), 32)
+        self.assertEqual(set(CASES), {p.name for p in DATA.iterdir() if p.is_dir()})
+        self.assertEqual(
+            set(CASES),
+            {p.name for p in (DATA.parent / "tasks").iterdir() if p.is_dir()},
+        )
+        self.assertEqual(len({r["partition"] for r in CATALOG.values()}), 21)
+        self.assertEqual(len({r["population"] for r in CATALOG.values()}), 7)
+        self.assertEqual(len({tuple(r["prices"]) for r in CATALOG.values()}), 5)
+        designs = set()
+        labels = set()
+        for name, meta in CATALOG.items():
+            store = load(DATA / name / "store.json")
+            lots = store["lots"]
+            labels.add(tuple(load(DATA / name / "labels.json")))
+            self.assertEqual(len(lots), meta["bundles"])
+            self.assertEqual(store["budget"], meta["credits"])
+            self.assertEqual(list(lots), [f"L{i:02}" for i in range(1, len(lots) + 1)])
+            low, high = meta["prices"]
+            self.assertLessEqual(2 * (low + high), store["budget"])
+            self.assertLess(store["budget"], sum(lot["price"] for lot in lots.values()))
+            self.assertEqual(
+                len({(lot["age"], lot["period"]) for lot in lots.values()}), 4
+            )
+            for lot in lots.values():
+                discount = (lot["age"] == "old") == (
+                    lot["period"] == meta["older_discount_period"]
+                )
+                self.assertEqual(lot["price"], low if discount else high)
+            designs.add(
+                (
+                    meta["population"],
+                    store["budget"],
+                    low,
+                    high,
+                    meta["older_discount_period"],
+                )
+            )
+            task = DATA.parent / "tasks" / name
+            for folder in ("environment", "tests"):
+                self.assertEqual(
+                    (task / folder / "market.py").read_bytes(),
+                    (DATA.parent / "src/market.py").read_bytes(),
+                )
+            self.assertIn(meta["population"], (task / "instruction.md").read_text())
+        self.assertEqual(len(designs), len(CASES))
+        self.assertEqual(len(labels), len(CASES))
+
+    def test_public_replay_examples(self):
+        self.assertAlmostEqual(episode("price-shock", pair=3)["reward"], -0.048482, 6)
+        self.assertAlmostEqual(episode("price-shock", pair=25)["reward"], 0.300587, 6)
+        self.assertAlmostEqual(
+            episode("price-shock", pair=25, confidence=0.8)["reward"], 0.477892, 6
+        )
+        for n in [0, 33]:
+            with self.assertRaises(ValueError):
+                episode("price-shock", pair=n)

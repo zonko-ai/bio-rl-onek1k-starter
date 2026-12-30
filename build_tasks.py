@@ -3,14 +3,11 @@
 import json
 from pathlib import Path
 
+from play import CATALOG
+
 root = Path(__file__).resolve().parent
 templates = root / "tools/templates"
 image = "FROM python:3.12-slim-bookworm\nENV PYTHONDONTWRITEBYTECODE=1\n"
-titles = {
-    "tight-budget": "Tight budget",
-    "period-check": "Period check",
-    "price-shock": "Price shock",
-}
 
 
 def build(case):
@@ -31,7 +28,8 @@ def build(case):
     put(
         "instruction.md",
         get("instruction.md")
-        .replace("TITLE", titles[case])
+        .replace("TITLE", CATALOG[case]["title"])
+        .replace("POPULATION", CATALOG[case]["population"])
         .replace("CREDITS", str(credit)),
     )
     put("environment/docker-compose.yaml", get("docker-compose.yaml"))
@@ -79,5 +77,5 @@ CMD ["/tests/test.sh"]
 
 
 if __name__ == "__main__":
-    for case in titles:
+    for case in CATALOG:
         build(case)

@@ -2,7 +2,7 @@
 
 ## Scope
 
-We built the practice edition from the observations available to buy in three OneK1K task designs. A uses naive CD4 T cells, D uses central memory CD4 T cells and E uses effector memory CD8 T cells. The budgets and relative price differences follow those designs. Each game uses a new order for the 200 masked features. A feature number has meaning only within its own case.
+We built 32 practice environments from the observations available to buy in archived OneK1K tasks. They cover naive CD4 and CD8, central memory CD4 and CD8, effector memory CD8, gamma-delta and regulatory T cells. The budgets and relative price differences follow the source designs. Each game uses its own order for 200 masked features. A feature number has meaning only within its case. See the [catalogue](CATALOG.md) for each case and the [selection note](SELECTION.md) for overlap.
 
 We split these observations again to create the public shopping and scoring groups. The original evaluation's held-out observations and answers are outside this release. The browser, Python and Harbor versions use the same fixed public inputs. They cannot reproduce the original study scores.
 
@@ -13,7 +13,7 @@ We split these observations again to create the public shopping and scoring grou
 3. We standardized each feature using only the shopping side, with a minimum scale of 0.01. We partitioned that side into disjoint bundles of at least six people within the same age group and period. Each released value is a bundle average rounded to two decimals. The catalogue reports age group, period and the price of the **bundle**. The price does not depend on its precise size.
 4. The scoring side supplied four rounded group means per feature, one for each age and period combination. Only the resulting feature labels are included for grading. Group means on the scoring side are excluded.
 
-The public data are frozen inputs. The build scripts repackage those inputs. They do not recreate them from individual records. People can contribute to more than one case. Treat the three games as related examples.
+The public data are frozen inputs. The build scripts repackage those inputs. They do not recreate them from individual records. People can contribute to more than one case. Treat the 32 games as related examples.
 
 ## Grading
 
